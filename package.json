@@ -25,7 +25,7 @@
     "ioredis": "5.6.1",
     "next": "14.2.35",
     "next-auth": "4.24.13",
-    "nodemailer": "6.10.1",
+    "nodemailer": "7.0.13",
     "pino": "9.9.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
@@ -45,6 +45,7 @@
     "tailwindcss": "3.4.17",
     "tsx": "4.20.5",
     "typescript": "5.9.3",
-    "vitest": "2.1.9"
+    "vitest": "2.1.9",
+    "@electric-sql/pglite": "0.3.15"
   }
 }

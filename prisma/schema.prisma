@@ -147,6 +147,7 @@ model Message {
   client Client @relation(fields:[firmId,clientId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
   cycleId String?
   cycle Cycle? @relation(fields:[firmId,cycleId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  intent String?
   direction String
   body String
   template String?
