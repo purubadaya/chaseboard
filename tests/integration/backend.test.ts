@@ -1,4 +1,4 @@
-import { beforeAll, describe, it, expect } from "vitest";
+import { beforeAll, describe, it, expect, vi } from "vitest";
 import { randomUUID, createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { signup, addClient } from "../../src/lib/accounts";
@@ -129,6 +129,29 @@ describe("database, queue, object storage and verified callbacks", () => {
     expect(
       await a.list("AuditLog", { action: "APPROVE_DRAFT", entity: draft.id }),
     ).toHaveLength(1);
+  });
+  it("confirms a mock send once during permitted hours", async () => {
+    const clock = vi
+      .spyOn(Date, "now")
+      .mockReturnValue(Date.parse("2026-11-20T08:00:00Z"));
+    try {
+      const message = await a.add("Message", {
+        clientId: client,
+        key: "daytime",
+        body: "Approved test draft",
+        direction: "OUT",
+        status: "QUEUED",
+        approvedBy: owner,
+      });
+      await deliver(a.firmId, message.id);
+      await deliver(a.firmId, message.id);
+      expect((await a.get("Message", message.id)).status).toBe("SENT");
+      expect(
+        await a.list("AuditLog", { action: "SEND", entity: message.id }),
+      ).toHaveLength(1);
+    } finally {
+      clock.mockRestore();
+    }
   });
   it("rolls back failed transactions", async () => {
     await expect(

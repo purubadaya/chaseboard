@@ -29,10 +29,7 @@ export const options: NextAuthOptions = {
   },
 };
 export async function actor() {
-  const session = (await getServerSession(options)) as {
-    firmId: string;
-    userId: string;
-  } | null;
+  const session = await getServerSession(options);
   if (!session?.firmId || !session.userId) return null;
   const s = tenant(session.firmId),
     u = await s.get("User", session.userId);

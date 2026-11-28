@@ -1,0 +1,28 @@
+name: ChaseBoard acceptance
+on: [push, pull_request]
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: docker compose up --build --wait --wait-timeout 900
+      - run: npm run seed
+      - run: docker compose exec -T app sh scripts/entry.sh npm run typecheck
+      - run: docker compose exec -T app sh scripts/entry.sh npm run lint
+      - run: docker compose exec -T app sh scripts/entry.sh npm test
+      - run: docker compose exec -T app sh scripts/entry.sh npm run integration
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failures
+          path: test-results/
+      - if: always()
+        run: docker compose down -v
+

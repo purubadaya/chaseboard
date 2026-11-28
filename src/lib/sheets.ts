@@ -176,6 +176,16 @@ const portalInvoice = z.object({
 export function portalJSON(text: string): Invoice[] {
   const root = JSON.parse(text);
   if (Array.isArray(root)) return invoice.array().parse(root);
+  const docdata = (root.data ?? root).docdata;
+  if (
+    docdata &&
+    Object.entries(docdata).some(
+      ([k, v]) => k !== "b2b" && Array.isArray(v) && v.length > 0,
+    )
+  )
+    throw Error(
+      "This file includes additional portal sections. Export B2B invoices separately.",
+    );
   const suppliers = z
     .array(
       z.object({
@@ -261,7 +271,11 @@ export async function reconWorkbook(rows: Result[]) {
       ["2B ITC", sum.portal],
       ["Matched estimate", sum.eligible],
       ["At risk", sum.atRisk],
-      ...Object.entries(sum.categories).map(([k, v]) => [k, v.value]),
+      [],
+      ["Category", "Rows", "ITC exposure (INR)"],
+      ...Object.entries(sum.categories).map(([k, v]) => [k, v.count, v.value]),
+      [],
+      ["Supplier GSTIN", "ITC discrepancy (INR)"],
       ...sum.topSuppliers,
     ],
     Matched: [head],

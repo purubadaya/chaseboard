@@ -70,3 +70,31 @@ it("observes IST quiet boundaries and promises", () => {
   expect(intent("STOP!")).toBe("STOP");
   expect(inWindow(new Date(t), t + DAY)).toBe(false);
 });
+it("does not pair fuzzy invoices outside their date or amount tolerance", () => {
+  for (const b of [
+    { ...base, number: "INV13", taxable: 101.01 },
+    { ...base, number: "INV13", date: "2026-12-01" },
+  ]) {
+    expect(reconcile([base], [b]).map((r) => r.category)).toEqual([
+      "MISSING_IN_2B",
+      "MISSING_IN_BOOKS",
+    ]);
+  }
+});
+it("preserves two equally plausible fuzzy candidates for human review", () => {
+  const out = reconcile(
+    [base],
+    [
+      { ...base, number: "INV13" },
+      { ...base, number: "INV14" },
+    ],
+  );
+  expect(out.some((r) => r.category === "MATCHED")).toBe(false);
+});
+it("isolates supplier identities even when normalized invoice numbers agree", () => {
+  const out = reconcile([base], [{ ...base, gstin: "08DIFFERENTGST0" }]);
+  expect(out.map((r) => r.category)).toEqual([
+    "MISSING_IN_2B",
+    "MISSING_IN_BOOKS",
+  ]);
+});
