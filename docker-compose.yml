@@ -6,11 +6,12 @@ x-node: &node
   environment: &env
     DATABASE_URL: postgresql://chase@postgres:5432/chase
     REDIS_URL: redis://redis:6379
-    S3_ENDPOINT: http://minio:9000
+    LOCAL_DOCUMENT_DIR: ${LOCAL_DOCUMENT_DIR-/app/document-store}
+    S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
     S3_BUCKET: chase-documents
     S3_REGION: us-east-1
     NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
-  volumes: [secrets:/run/chase:ro]
+  volumes: [secrets:/run/chase:ro, documents:/app/document-store]
 services:
   bootstrap:
     image: alpine:3.21
@@ -50,6 +51,7 @@ services:
         retries: 30,
       }
   minio:
+    profiles: ["minio"]
     image: minio/minio:latest
     depends_on: { bootstrap: { condition: service_completed_successfully } }
     environment:
@@ -71,7 +73,6 @@ services:
       {
         postgres: { condition: service_healthy },
         redis: { condition: service_healthy },
-        minio: { condition: service_started },
       }
     healthcheck:
       {
@@ -91,4 +92,4 @@ services:
     entrypoint: ["sh", "scripts/entry.sh"]
     command: ["npm", "run", "worker"]
     depends_on: { app: { condition: service_healthy } }
-volumes: { pg: {}, redisdata: {}, objects: {}, secrets: {} }
+volumes: { documents: {}, pg: {}, redisdata: {}, objects: {}, secrets: {} }

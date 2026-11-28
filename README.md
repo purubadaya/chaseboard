@@ -4,6 +4,9 @@ A WhatsApp-first document collection and purchase reconciliation workspace for I
 
 ## Start locally
 
+On macOS, open Docker Desktop and double-click **Start-ChaseBoard.command** in the extracted folder. It starts in its own directory, waits for healthy services and seeds the demo. Local documents use a shared encrypted Docker volume. Existing MinIO deployments can retain their object store by setting LOCAL_DOCUMENT_DIR to an empty value and enabling the minio Compose profile. Hosted S3 deployments omit LOCAL_DOCUMENT_DIR.
+
+
 Install Docker with Compose v2.24 or later and Node.js 22 with npm. Run these commands in the repository root. The first image build requires internet access for packages and container images.
 
 ```sh
@@ -13,7 +16,7 @@ npm run seed
 
 Open [ChaseBoard](http://localhost:3000). Sign in with firm slug `aravali-ca`, email `owner@aravali.example`, and the random password printed by the first seed. To select the initial password yourself, set `DEMO_PASSWORD` in a local `.env` before the first start. A repeated seed preserves the existing password and client records. The seed uses the container’s dependencies, so host-side npm installation is optional for the demo. Initial build time depends on registry access.
 
-The Compose stack runs the app, worker, PostgreSQL, Redis, MinIO and a [local email inbox](http://localhost:8025). It creates local secrets on the first boot. `docker compose stop` preserves data. Health is available at [the readiness endpoint](http://localhost:3000/api/health).
+The Compose stack runs the app, worker, PostgreSQL, Redis, encrypted document storage and a [local email inbox](http://localhost:8025). It creates local secrets on the first boot. `docker compose stop` preserves data. Health is available at [the readiness endpoint](http://localhost:3000/api/health).
 
 ## Run the local demo
 
