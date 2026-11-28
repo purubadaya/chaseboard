@@ -1,0 +1,38 @@
+{
+  "data": {
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "27AAPFU0939F1ZV",
+          "trdnm": "Aravali Supplies",
+          "inv": [
+            {
+              "inum": "INV/1",
+              "dt": "05-10-2026",
+              "txval": 1000,
+              "cgst": 90.0,
+              "sgst": 90.0,
+              "igst": 0
+            },
+            {
+              "inum": "INV-002",
+              "dt": "10-10-2026",
+              "txval": 2400,
+              "cgst": 216.0,
+              "sgst": 216.0,
+              "igst": 0
+            },
+            {
+              "inum": "GST-503",
+              "dt": "22-10-2026",
+              "txval": 600,
+              "cgst": 54.0,
+              "sgst": 54.0,
+              "igst": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -7,7 +7,7 @@ datasource db {
 }
 
 model Firm {
-  id String @default(uuid())
+  id String @id @default(uuid())
   firmId String
   createdAt DateTime @default(now())
   slug String @unique
@@ -28,7 +28,6 @@ model Firm {
   rowsReminderRule ReminderRule[]
   rowsAuditLog AuditLog[]
   rowsUsageMeter UsageMeter[]
-  @@id([id])
   @@unique([firmId,id])
 }
 

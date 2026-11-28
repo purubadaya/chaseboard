@@ -1,0 +1,4 @@
+gstin,supplier,number,date,taxable,cgst,sgst,igst
+27AAPFU0939F1ZV,Aravali Supplies,INV-001,2026-10-05,1000,90,90,0
+27AAPFU0939F1ZV,Aravali Supplies,INV-002,2026-10-10,2000,180,180,0
+27AAPFU0939F1ZV,Aravali Supplies,OFF-421,2026-10-14,375,33.75,33.75,0

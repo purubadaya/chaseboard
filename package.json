@@ -7,7 +7,7 @@
     "build": "prisma generate && next build",
     "start": "next start -H 0.0.0.0",
     "worker": "tsx src/worker.ts",
-    "seed": "docker compose exec -T app npm run seed:inside",
+    "seed": "docker compose exec -T app sh scripts/entry.sh npm run seed:inside",
     "seed:inside": "tsx scripts/seed.ts",
     "test": "vitest run",
     "integration": "vitest run --config vitest.integration.ts",
