@@ -10,7 +10,7 @@ import {
   localDay,
   nextAllowed,
 } from "./chase";
-import { inspect, jobs, put, read } from "./infra";
+import { inspect, jobs, put, read, mail } from "./infra";
 import { extractor, extraction, validate } from "./extract";
 import { settings, whatsapp } from "./providers";
 import { draft, reconcile, summary, type Invoice } from "./tax";
@@ -221,7 +221,14 @@ export async function deliver(firm: string, id: string) {
     const c = await tx.get("Client", m.clientId),
       f = await tx.get("Firm", firm),
       cfg = settings.parse(f.settings);
-    if (c.optOut || !c.active) {
+    if (
+      c.optOut ||
+      !c.active ||
+      (!c.contactConsent &&
+        (c.contactChannel === "EMAIL" ||
+          process.env.WA_PROVIDER === "cloud" ||
+          process.env.PUBLIC_DEPLOYMENT === "true"))
+    ) {
       await tx.update(
         "Message",
         id,
@@ -254,7 +261,14 @@ export async function deliver(firm: string, id: string) {
     const c = await tx.get("Client", m.clientId),
       f = await tx.get("Firm", firm),
       cfg = settings.parse(f.settings);
-    if (c.optOut || !c.active) {
+    if (
+      c.optOut ||
+      !c.active ||
+      (!c.contactConsent &&
+        (c.contactChannel === "EMAIL" ||
+          process.env.WA_PROVIDER === "cloud" ||
+          process.env.PUBLIC_DEPLOYMENT === "true"))
+    ) {
       await tx.update("Message", id, { status: "SUPPRESSED" });
       return;
     }
@@ -268,15 +282,53 @@ export async function deliver(firm: string, id: string) {
       return;
     }
     const template = !inWindow(c.lastInbound, now);
-    let waId: string;
-    try {
-      waId = await whatsapp(cfg).send({
-        phone: c.phone,
-        body: m.body,
-        lang: c.language,
-        template,
-        business: cfg.name ?? f.name,
+    const email = c.contactChannel === "EMAIL";
+    if (
+      email &&
+      (!c.email ||
+        !cfg.replyNumber ||
+        !cfg.replyEmail ||
+        (process.env.PUBLIC_DEPLOYMENT === "true" &&
+          (!process.env.SMTP_URL ||
+            process.env.SMTP_URL.includes("mail:1025"))))
+    ) {
+      await tx.update("Message", id, {
+        status: "CONFIG_REQUIRED",
+        channel: "EMAIL",
       });
+      await tx.audit("worker", "EMAIL_CONFIGURATION_REQUIRED", id);
+      return;
+    }
+    let waId: string | null = null;
+    try {
+      if (email) {
+        const link = "https://wa.me/" + cfg.replyNumber!.slice(1);
+        const instructions =
+          c.language === "hi"
+            ? "इस ईमेल का जवाब दें या WhatsApp पर संपर्क करें: "
+            : "Reply to this email or contact the firm on WhatsApp: ";
+        await mail(
+          c.email!,
+          cfg.name ?? f.name,
+          [
+            m.body,
+            "",
+            instructions + link,
+            "",
+            c.language === "hi"
+              ? "रिमाइंडर बंद करने के लिए फर्म को बताएं।"
+              : "To stop reminders, reply and ask the firm to pause them.",
+          ].join("\n"),
+          cfg.replyEmail,
+        );
+      } else
+        waId = await whatsapp(cfg).send({
+          phone: c.phone,
+          body: m.body,
+          lang: c.language,
+          template,
+          business: cfg.name ?? f.name,
+        });
     } catch {
       await tx.update("Message", id, { status: "UNCERTAIN" });
       await tx.audit("worker", "SEND_UNCERTAIN", id);
@@ -286,7 +338,8 @@ export async function deliver(firm: string, id: string) {
       waId,
       status: "SENT",
       sentAt: new Date(),
-      template: template ? "chaseboard_update" : null,
+      channel: c.contactChannel,
+      template: !email && template ? "chaseboard_update" : null,
     });
     await tx.audit(m.approvedBy ?? "worker", "SEND", id);
     if (m.cycleId)
@@ -336,15 +389,13 @@ export async function runRecon(firm: string, id: string) {
     if ((await tx.get("ReconciliationRun", id)).status === "DONE") return;
     for (let start = 0; start < rows.length; start += 500)
       await tx.bulkRows(
-        rows
-          .slice(start, start + 500)
-          .map((r) => ({
-            firmId: firm,
-            runId: id,
-            category: r.category,
-            data: r,
-            draft: draft(r, c.language),
-          })),
+        rows.slice(start, start + 500).map((r) => ({
+          firmId: firm,
+          runId: id,
+          category: r.category,
+          data: r,
+          draft: draft(r, c.language),
+        })),
       );
     await tx.update("ReconciliationRun", id, {
       summary: summary(rows),

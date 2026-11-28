@@ -2,16 +2,24 @@ services:
   app:
     restart: unless-stopped
     environment:
+      PUBLIC_DEPLOYMENT: "true"
+      CLAMD_HOST: scanner
       NEXTAUTH_URL: https://${PUBLIC_DOMAIN:?Set PUBLIC_DOMAIN to the DNS name}
       TRUST_PROXY: "true"
   worker:
     restart: unless-stopped
     environment:
+      PUBLIC_DEPLOYMENT: "true"
+      CLAMD_HOST: scanner
       NEXTAUTH_URL: https://${PUBLIC_DOMAIN:?Set PUBLIC_DOMAIN to the DNS name}
   postgres:
     restart: unless-stopped
   redis:
     restart: unless-stopped
+  scanner:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes: [signatures:/var/lib/clamav]
   gateway:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -26,5 +34,6 @@ services:
       - certificates:/data
       - caddyconfig:/config
 volumes:
+  signatures: {}
   certificates: {}
   caddyconfig: {}

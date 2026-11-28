@@ -30,6 +30,18 @@ export default async function Settings({
               <input name="name" defaultValue={cfg.name ?? f.name} required />
             </label>
             <label>
+              Firm WhatsApp reply number (+91…)
+              <input name="replyNumber" defaultValue={cfg.replyNumber} />
+            </label>
+            <label>
+              Firm reply email
+              <input
+                type="email"
+                name="replyEmail"
+                defaultValue={cfg.replyEmail}
+              />
+            </label>
+            <label>
               WhatsApp phone number ID
               <input name="phoneId" defaultValue={cfg.phoneId} />
             </label>
