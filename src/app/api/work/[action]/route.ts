@@ -13,7 +13,7 @@ import {
 } from "@/lib/workflows";
 import { billing, settings } from "@/lib/providers";
 import { extraction, validate } from "@/lib/extract";
-import { jobs, put, seal, remove, log } from "@/lib/infra";
+import { jobs, put, seal, remove, log, virusScan } from "@/lib/infra";
 import { csvRows, records } from "@/lib/sheets";
 import { bounded } from "@/lib/webhooks";
 export const dynamic = "force-dynamic";
@@ -47,7 +47,9 @@ export async function POST(
         const f = form.get(k);
         if (!f || typeof f === "string" || !f.size || f.size > 16 * 1024 * 1024)
           throw Error("Choose a file up to 16 MiB");
-        return { bytes: Buffer.from(await f.arrayBuffer()), name: f.name };
+        const bytes = Buffer.from(await f.arrayBuffer());
+        await virusScan(bytes);
+        return { bytes, name: f.name };
       },
       fid = s.firmId;
     let notice = "Saved",
@@ -109,6 +111,31 @@ export async function POST(
       case "received":
         await s.update("CycleItem", id(), { status: "RECEIVED" });
         break;
+      case "contact": {
+        const channel = z.enum(["WHATSAPP", "EMAIL"]).parse(text("channel"));
+        const email = text("email").trim()
+          ? z.string().email().max(254).parse(text("email").trim())
+          : null;
+        if (channel === "EMAIL" && !email)
+          throw Error("Enter the verified client email");
+        await atomic(fid, async (tx) => {
+          await tx.lock(id());
+          await tx.get("Client", id());
+          await tx.update("Client", id(), {
+            email,
+            contactChannel: channel,
+            contactConsent: text("consent") === "on",
+          });
+          await tx.audit(
+            u.id,
+            text("consent") === "on"
+              ? "CONTACT_PERMISSION_CONFIRMED"
+              : "CONTACT_PERMISSION_WITHDRAWN",
+            id(),
+          );
+        });
+        break;
+      }
       case "reenable":
         await atomic(fid, async (tx) => {
           await tx.lock(id());
@@ -297,6 +324,8 @@ export async function POST(
             name: text("name"),
             quietStart: start,
             quietEnd: end,
+            replyNumber: text("replyNumber").trim() || undefined,
+            replyEmail: text("replyEmail").trim() || undefined,
             ...(text("phoneId") ? { phoneId: text("phoneId") } : {}),
           });
           if (text("token"))

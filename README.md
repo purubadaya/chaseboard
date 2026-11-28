@@ -109,3 +109,7 @@ curl --fail "https://$PUBLIC_DOMAIN/api/health"
 ```
 
 Caddy obtains and renews the HTTPS certificate. The web app uses that origin for sign-in, invitation links and authenticated actions. Open the domain and create your firm. Preserve the named volumes when updating. For subsequent deployments keep PUBLIC_DOMAIN in the repository's untracked .env file. To enable real WhatsApp, outbound email, extraction or billing, use the provider setup above. Mock mode is suitable for evaluating the workflow with synthetic documents. Before handling client data, complete the release checks and connect an upload scanner.
+
+### Client email and live upload screening
+
+See [the pilot guide](docs/PILOT.md) for verified client preferences, WhatsApp links in reminder emails, SMTP setup, live upload scanning, backup restoration and retention. The public Compose overlay now provides ClamAV. Hosted installations using another deployment method must set PUBLIC_DEPLOYMENT=true and CLAMD_HOST to their private scanner host. This replaces the previous no-op scanner for live use.

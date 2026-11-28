@@ -1,0 +1,15 @@
+# Operating a single-firm pilot
+
+Create a fresh firm and individual staff accounts. Use synthetic documents until you have successfully completed the service integration suite and browser acceptance on the deployed revision. Test that a second firm cannot open the first firm's records, objects or exports by ID.
+
+In Settings, enter the firm's monitored reply mailbox and its WhatsApp number in international format. The number is a telephone number, separate from Meta's numeric API ID. In Clients, open a client, enter their verified email, select the preferred reminder channel and confirm permission. Existing clients require explicit confirmation before live sends. Record the scope and date of consent with the firm's onboarding records. Process emailed withdrawal requests by clearing permission on the client's record. Inbound WhatsApp STOP suppresses both channels. Do not retry an uncertain send until the provider confirms its status.
+
+For email, configure authenticated SMTP with TLS and MAIL_FROM on your verified sending domain. Local email goes to Mailpit at localhost:8025. Test an email to a mailbox you own, click the WhatsApp link, and reply by email to confirm both destinations. A click opens a conversation with the firm. All messages still require a recipient action to reply. Mismatch follow-ups require staff approval. If the wrong client was selected, suppress messaging immediately and review the send history.
+
+The public Compose overlay includes a private ClamAV service. Allow time and memory for its first signature download. Uploads should fail while the scanner is offline. Prove this using synthetic files in staging. Monitor scanner availability and signature updates.
+
+For a backup, pause app and worker writes, take a PostgreSQL dump and a consistent snapshot of the documents volume (or versioned S3 bucket), then restart services. Back up VAULT_KEY or the secrets volume separately under restricted access. Encrypt the backups and rehearse restoration on an isolated host with outbound delivery disabled. Verify one restored document, one reconciliation and its audit trail before resuming service. Assign a person to monitor failed jobs, overdue cycles and uncertain sends each morning.
+
+Agree with the firm on retention periods for documents, extracted fields, correspondence, exports and backups. Document deletion alone does not erase downloaded spreadsheets, previous backups, reconciliation inputs or copies at third-party providers. Keep a deletion register, an incident contact and a procedure for revoking access and rotating credentials. Confirm privacy terms, permitted processors and any applicable reporting obligations before real records enter the system.
+
+Use only supported domestic B2B data. A CA should compare the run totals to the source register and portal export, review ambiguous or grouped matches and approve filing decisions. Mock extraction emits synthetic values. Configure and independently evaluate the live extractor on redacted examples before enabling it for client documents.

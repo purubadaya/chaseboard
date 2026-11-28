@@ -24,6 +24,11 @@ export default async function Client({
       <div className="grid2">
         <section className="panel">
           <h2>Client settings</h2>
+          <Form action="contact" label="Save communication preference"><Hidden id={c.id}/>
+            <label>Client email<input type="email" name="email" defaultValue={c.email??""}/></label>
+            <label>Reminder channel<select name="channel" defaultValue={c.contactChannel}><option value="WHATSAPP">WhatsApp</option><option value="EMAIL">Email</option></select></label>
+            <label><input type="checkbox" name="consent" defaultChecked={c.contactConsent}/> I verified the destination and the client agreed to reminders on this channel.</label>
+          </Form>
           {c.optOut && (
             <Form action="reenable" label="Re-enable WhatsApp">
               <Hidden id={c.id} />
@@ -53,7 +58,7 @@ export default async function Client({
           msgs.map(async (m) => (
             <article className="event" key={m.id}>
               <strong>{m.direction === "IN" ? c.name : "Firm team"}</strong>{" "}
-              <Badge value={m.status} />
+              <Badge value={m.status} /> {m.channel}
               <small>
                 {m.createdAt.toLocaleString("en-IN", {
                   timeZone: "Asia/Kolkata",

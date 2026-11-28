@@ -1,3 +1,4 @@
+import { scanUpload } from "./scanner";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
@@ -111,19 +112,27 @@ const bucket = () => process.env.S3_BUCKET ?? "chase-documents";
 function localObject(firm: string, key: string) {
   const root = process.env.LOCAL_DOCUMENT_DIR;
   if (!root) return null;
-  if (![firm, ...key.split("/")].every(part => /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(part)) || firm.includes("/")) throw Error("Invalid object key");
+  if (
+    ![firm, ...key.split("/")].every((part) =>
+      /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(part),
+    ) ||
+    firm.includes("/")
+  )
+    throw Error("Invalid object key");
   return join(root, firm, key);
 }
 let ready = false;
 export async function put(firm: string, key: string, data: Buffer) {
   const path = localObject(firm, key);
   if (path) {
-    await mkdir(dirname(path), {recursive:true});
+    await mkdir(dirname(path), { recursive: true });
     const temp = path + "." + randomBytes(16).toString("hex");
     try {
-      await writeFile(temp, seal(data), {flag:"wx",mode:0o600});
-      await rename(temp,path);
-    } finally { await rm(temp,{force:true}); }
+      await writeFile(temp, seal(data), { flag: "wx", mode: 0o600 });
+      await rename(temp, path);
+    } finally {
+      await rm(temp, { force: true });
+    }
     return;
   }
   const s = storage();
@@ -150,7 +159,7 @@ export async function put(firm: string, key: string, data: Buffer) {
   );
 }
 export async function read(firm: string, key: string) {
-  const path = localObject(firm,key);
+  const path = localObject(firm, key);
   if (path) return unseal(await readFile(path));
   const obj = await storage().send(
     new GetObjectCommand({ Bucket: bucket(), Key: firm + "/" + key }),
@@ -158,24 +167,35 @@ export async function read(firm: string, key: string) {
   return unseal(Buffer.from(await obj.Body!.transformToByteArray()));
 }
 export async function remove(firm: string, key: string) {
-  const path = localObject(firm,key);
-  if(path) return rm(path,{force:true});
+  const path = localObject(firm, key);
+  if (path) return rm(path, { force: true });
   return storage().send(
     new DeleteObjectCommand({ Bucket: bucket(), Key: firm + "/" + key }),
   );
 }
-export async function mail(to: string, subject: string, text: string) {
+export async function mail(
+  to: string,
+  subject: string,
+  text: string,
+  replyTo?: string,
+) {
   await nodemailer
     .createTransport(process.env.SMTP_URL ?? "smtp://mail:1025")
     .sendMail({
       from: process.env.MAIL_FROM ?? "workspace@chaseboard.local",
       to,
+      replyTo,
       subject,
       text,
     });
 }
-export async function virusScan(_bytes: Buffer) {
-  /* Extension point: replace with ClamAV before accepting untrusted uploads in production. */
+export async function virusScan(bytes: Buffer) {
+  if (process.env.CLAMD_HOST) return scanUpload(bytes, process.env.CLAMD_HOST);
+  if (
+    process.env.PUBLIC_DEPLOYMENT === "true" ||
+    process.env.WA_PROVIDER === "cloud"
+  )
+    throw Error("Configure the upload scanner first");
 }
 export async function inspect(data: Buffer) {
   if (!data.length || data.length > 8 * 1024 * 1024)

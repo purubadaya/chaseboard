@@ -4,6 +4,11 @@ import { env, unseal, signed } from "./infra";
 export const settings = z
   .object({
     name: z.string().max(100).optional(),
+    replyNumber: z
+      .string()
+      .regex(/^\+[1-9]\d{7,14}$/)
+      .optional(),
+    replyEmail: z.string().email().optional(),
     phoneId: z.string().regex(/^\d+$/).optional(),
     token: z.string().optional(),
     quietStart: z.number().int().min(0).max(23).default(21),

@@ -65,6 +65,9 @@ model Client {
   name String
   gstin String
   pan String
+  email String?
+  contactChannel String @default("WHATSAPP")
+  contactConsent Boolean @default(false)
   phone String
   language String @default("en")
   active Boolean @default(true)
@@ -148,6 +151,7 @@ model Message {
   cycleId String?
   cycle Cycle? @relation(fields:[firmId,cycleId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
   intent String?
+  channel String @default("WHATSAPP")
   direction String
   body String
   template String?
