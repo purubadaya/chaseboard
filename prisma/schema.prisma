@@ -1,0 +1,268 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+}
+
+model Firm {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  slug String @unique
+  name String
+  settings Json @default("{}")
+  rowsUser User[]
+  rowsInvite Invite[]
+  rowsClient Client[]
+  rowsChecklistTemplate ChecklistTemplate[]
+  rowsChecklistItem ChecklistItem[]
+  rowsCycle Cycle[]
+  rowsCycleItem CycleItem[]
+  rowsMessage Message[]
+  rowsDocument Document[]
+  rowsExtraction Extraction[]
+  rowsReconciliationRun ReconciliationRun[]
+  rowsReconciliationRow ReconciliationRow[]
+  rowsReminderRule ReminderRule[]
+  rowsAuditLog AuditLog[]
+  rowsUsageMeter UsageMeter[]
+  @@id([id])
+  @@unique([firmId,id])
+}
+
+model User {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  email String
+  password String
+  role String
+  @@unique([firmId,email])
+  rowsCycle Cycle[]
+  @@id([firmId,id])
+}
+
+model Invite {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  email String
+  token String
+  expires DateTime
+  used Boolean @default(false)
+  @@unique([firmId,token])
+  @@id([firmId,id])
+}
+
+model Client {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  name String
+  gstin String
+  pan String
+  phone String
+  language String @default("en")
+  active Boolean @default(true)
+  optOut Boolean @default(false)
+  lastInbound DateTime?
+  mapping Json @default("{}")
+  @@unique([firmId,phone])
+  @@unique([firmId,gstin])
+  rowsCycle Cycle[]
+  rowsMessage Message[]
+  rowsDocument Document[]
+  rowsReconciliationRun ReconciliationRun[]
+  rowsUsageMeter UsageMeter[]
+  @@id([firmId,id])
+}
+
+model ChecklistTemplate {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  kind String
+  @@unique([firmId,kind])
+  rowsChecklistItem ChecklistItem[]
+  @@id([firmId,id])
+}
+
+model ChecklistItem {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  templateId String
+  template ChecklistTemplate @relation(fields:[firmId,templateId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  label String
+  docType String
+  @@id([firmId,id])
+}
+
+model Cycle {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  clientId String
+  client Client @relation(fields:[firmId,clientId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  staffId String
+  staff User @relation(fields:[firmId,staffId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  kind String
+  period String
+  due DateTime
+  snooze DateTime?
+  @@unique([firmId,clientId,kind,period])
+  @@index([firmId,due])
+  rowsCycleItem CycleItem[]
+  rowsMessage Message[]
+  @@id([firmId,id])
+}
+
+model CycleItem {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  cycleId String
+  cycle Cycle @relation(fields:[firmId,cycleId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  label String
+  docType String
+  status String @default("PENDING")
+  rowsDocument Document[]
+  @@id([firmId,id])
+}
+
+model Message {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  clientId String
+  client Client @relation(fields:[firmId,clientId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  cycleId String?
+  cycle Cycle? @relation(fields:[firmId,cycleId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  direction String
+  body String
+  template String?
+  status String
+  waId String?
+  key String
+  approvedBy String?
+  sentAt DateTime?
+  @@unique([firmId,key])
+  @@unique([firmId,waId])
+  @@index([firmId,clientId,createdAt])
+  rowsDocument Document[]
+  @@id([firmId,id])
+}
+
+model Document {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  clientId String
+  client Client @relation(fields:[firmId,clientId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  messageId String
+  message Message @relation(fields:[firmId,messageId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  itemId String?
+  item CycleItem? @relation(fields:[firmId,itemId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  objectKey String
+  mime String
+  docType String @default("UNKNOWN")
+  status String @default("PROCESSING")
+  @@unique([firmId,messageId])
+  rowsExtraction Extraction[]
+  @@id([firmId,id])
+}
+
+model Extraction {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  documentId String
+  document Document @relation(fields:[firmId,documentId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  data Json
+  flags Json
+  confidence Float
+  reviewer String?
+  reviewedAt DateTime?
+  status String @default("PENDING")
+  @@unique([firmId,documentId])
+  @@id([firmId,id])
+}
+
+model ReconciliationRun {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  clientId String
+  client Client @relation(fields:[firmId,clientId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  status String @default("QUEUED")
+  progress Int @default(0)
+  inputKey String
+  summary Json @default("{}")
+  rowsReconciliationRow ReconciliationRow[]
+  @@id([firmId,id])
+}
+
+model ReconciliationRow {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  runId String
+  run ReconciliationRun @relation(fields:[firmId,runId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  category String
+  data Json
+  draft String?
+  messageId String?
+  @@index([firmId,runId,category])
+  @@id([firmId,id])
+}
+
+model ReminderRule {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  days Int
+  body String
+  hindi String
+  @@unique([firmId,days])
+  @@id([firmId,id])
+}
+
+model AuditLog {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  actor String
+  action String
+  entity String
+  @@index([firmId,createdAt])
+  @@id([firmId,id])
+}
+
+model UsageMeter {
+  id String @default(uuid())
+  firmId String
+  createdAt DateTime @default(now())
+  firm Firm @relation(fields:[firmId], references:[id])
+  period String
+  clientId String
+  client Client @relation(fields:[firmId,clientId],references:[firmId,id],onDelete:NoAction,onUpdate:NoAction)
+  @@unique([firmId,period,clientId])
+  @@id([firmId,id])
+}
+

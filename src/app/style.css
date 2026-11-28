@@ -1,0 +1,4 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body{font-family:system-ui,sans-serif;background:#f6f7f4;color:#192e29;margin:0}*{box-sizing:border-box}
