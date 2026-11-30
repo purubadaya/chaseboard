@@ -18,6 +18,15 @@ export function Form({
     [busy, setBusy] = useState(false),
     [msg, setMsg] = useState(""),
     [error, setError] = useState(false);
+  useEffect(() => {
+    if (action !== "import") return;
+    const receipt = sessionStorage.getItem("chaseboard:client-import");
+    if (receipt !== null) {
+      sessionStorage.removeItem("chaseboard:client-import");
+      setMsg(receipt);
+    }
+  }, [action]);
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
@@ -30,12 +39,19 @@ export function Form({
       const d = await r.json();
       if (!r.ok) throw Error(d.error ?? "Request failed");
       setError(false);
+      if (action === "import") {
+        // Re-read the server-rendered client list and show the receipt once.
+        sessionStorage.setItem("chaseboard:client-import", d.notice);
+        location.reload();
+        return;
+      }
       setMsg(d.notice);
       if (d.url) {
         if (d.url.startsWith("/")) router.push(d.url);
         else location.assign(d.url);
+      } else if (action !== "simulate") {
+        router.refresh();
       }
-      router.refresh();
     } catch (err) {
       setError(true);
       setMsg(err instanceof Error ? err.message : "Connection failed");
