@@ -7,7 +7,7 @@
     "build": "prisma generate && next build",
     "start": "next start -H 0.0.0.0",
     "worker": "tsx src/worker.ts",
-    "seed": "docker-compose exec app sh scripts/entry.sh npm run seed:inside",
+    "seed": "sh scripts/seed-compose.sh",
     "seed:inside": "tsx scripts/seed.ts",
     "test": "vitest run",
     "integration": "vitest run --config vitest.integration.ts",
@@ -32,6 +32,7 @@
     "zod": "3.25.76"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.3.15",
     "@playwright/test": "1.55.1",
     "@types/node": "22.18.0",
     "@types/nodemailer": "6.4.17",
@@ -45,7 +46,6 @@
     "tailwindcss": "3.4.17",
     "tsx": "4.20.5",
     "typescript": "5.9.3",
-    "vitest": "2.1.9",
-    "@electric-sql/pglite": "0.3.15"
+    "vitest": "2.1.9"
   }
 }
