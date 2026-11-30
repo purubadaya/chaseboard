@@ -13,7 +13,6 @@ async function firm(page: Page) {
 }
 async function importClient(page: Page) {
   await page.goto("/clients");
-  await page.getByText("Import client CSV", { exact: true }).click();
   await page
     .getByLabel("Client CSV", { exact: true })
     .setInputFiles({
@@ -24,14 +23,14 @@ async function importClient(page: Page) {
       ),
     });
   await page.getByRole("button", { name: "Import clients" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "1 client imported." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Aravali Test" })).toBeVisible();
 }
 test("signup and import a client", async ({ page }) => {
   await firm(page);
   await importClient(page);
-  await expect(
-    page.getByText("1 clients imported.", { exact: false }),
-  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Aravali Test" })).toBeVisible();
 });
 test("inbound invoice marks the checklist received", async ({ page }) => {
   await firm(page);

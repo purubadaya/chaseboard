@@ -34,8 +34,8 @@ export default async function Clients({
             </label>
           </Form>
         </details>
-        <details className="panel">
-          <summary>Import client CSV</summary>
+        <section className="panel">
+          <h2>Import client CSV</h2>
           <p>
             Include name, gstin, phone and language (en or hi). Use
             international phone numbers.
@@ -46,7 +46,7 @@ export default async function Clients({
               <input name="file" type="file" accept=".csv" required />
             </label>
           </Form>
-        </details>
+        </section>
       </div>
       <section className="panel">
         <table>

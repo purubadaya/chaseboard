@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, type FormEvent, type ReactNode } from "react";
+import { useState, useEffect, useId, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { signIn, signOut } from "next-auth/react";
 import { Button } from "./ui/button";
@@ -175,6 +175,7 @@ export function ClientPicker({
   name?: string;
   initial?: { id: string; name: string }[];
 }) {
+  const pickerId = useId();
   const [rows, setRows] = useState(initial),
     [q, setQ] = useState(""),
     [selected, setSelected] = useState<string[]>([]);
@@ -203,9 +204,10 @@ export function ClientPicker({
           placeholder="Search by name"
         />
       </label>
-      <label>
-        {multi ? "Clients" : "Client"}
+      <div>
+        <label htmlFor={pickerId}>{multi ? "Clients" : "Client"}</label>
         <select
+          id={pickerId}
           multiple={multi}
           size={multi ? 5 : 1}
           required
@@ -226,7 +228,7 @@ export function ClientPicker({
             </option>
           ))}
         </select>
-      </label>
+      </div>
       {multi &&
         selected.map((id) => (
           <input key={id} type="hidden" name={name} value={id} />

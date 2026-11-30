@@ -82,7 +82,7 @@ export async function POST(
             );
           }
         }
-        notice = count + " clients imported. " + errors.join("\n");
+        notice = [count + (count === 1 ? " client imported." : " clients imported."), ...errors].join("\n");
         break;
       }
       case "cycle":
