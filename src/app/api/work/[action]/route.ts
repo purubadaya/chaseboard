@@ -253,13 +253,14 @@ export async function POST(
           break;
         }
         const p = await file("portal"),
-          inputKey = "recon/" + randomUUID(),
-          portal = { name: p.name.slice(-120), key: inputKey + "/portal" };
+          inputPrefix = "recon/" + randomUUID(),
+          inputKey = inputPrefix + "/manifest.json",
+          portal = { name: p.name.slice(-120), key: inputPrefix + "/portal" };
         await put(fid, portal.key, p.bytes);
         let books = null;
         if (text("source") !== "approved") {
           const b = await file("books");
-          books = { name: b.name.slice(-120), key: inputKey + "/books" };
+          books = { name: b.name.slice(-120), key: inputPrefix + "/books" };
           await put(fid, books.key, b.bytes);
         }
         await put(
